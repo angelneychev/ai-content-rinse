@@ -333,7 +333,7 @@ function aicr_apply( $request ) {
 		return $post;
 	}
 	$previous = get_post_meta( $post->ID, '_aicr_backup', true );
-	// A record that no longer matches the content can never be restored, so it must not block another cleanup.
+	// A record that does not match the current text cannot be restored now, so it must not block another cleanup. The preview announces the replacement.
 	if ( aicr_fields( $post ) !== $proposal['before'] || ( $previous && $proposal['before'] === $previous['after'] ) ) {
 		return new WP_Error( 'aicr_conflict', __( 'Content changed or already has a rinse backup. Restore it before cleaning again.', 'ai-content-rinse' ), array( 'status' => 409 ) );
 	}

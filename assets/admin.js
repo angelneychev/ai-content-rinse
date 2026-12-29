@@ -74,7 +74,7 @@
         target.append(el('p', result.changed
             ? __('Only these text changes will be saved. A text recovery record is stored first.', 'ai-content-rinse')
             : __('No configured cleanup characters found.', 'ai-content-rinse')));
-        if (result.changed && result.outdated_backup) target.append(el('p', __('This item was edited after an earlier cleanup. The earlier recovery record can no longer be restored and will be replaced.', 'ai-content-rinse')));
+        if (result.changed && result.outdated_backup) target.append(el('p', __('This item was edited after an earlier cleanup. The earlier recovery record does not match the current text and will be replaced.', 'ai-content-rinse')));
     }
     function mediaDetails(result, target) {
         target.append(el('p', __('Removable metadata blocks across all image sizes:', 'ai-content-rinse') + ' ' + result.removed));
