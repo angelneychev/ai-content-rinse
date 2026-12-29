@@ -127,7 +127,9 @@ function aicr_clean_text( $text, $plain = false, $rules = array() ) {
 		}
 	}
 	$characters = implode( '', array_keys( $map ) ) . ( $rules['invisible'] ? '\x{E0000}-\x{E0FFF}\x{FFF0}-\x{FFF8}' : '' );
-	$pattern = '' === $characters ? '/(?!)/u' : '/[' . $characters . ']/u';
+	// The flags of England, Scotland and Wales are a black flag followed by invisible tag characters. Skip only these exact sequences.
+	$flags = '\x{1F3F4}(?:\x{E0067}\x{E0062}(?:\x{E0065}\x{E006E}\x{E0067}|\x{E0073}\x{E0063}\x{E0074}|\x{E0077}\x{E006C}\x{E0073}))\x{E007F}(*SKIP)(*FAIL)|';
+	$pattern = '' === $characters ? '/(?!)/u' : '/' . $flags . '[' . $characters . ']/u';
 	foreach ( $pieces as $index => $piece ) {
 		if ( 1 === $index % 2 ) {
 			$segments[] = array( 'before' => $piece, 'after' => $piece, 'label' => '' );
