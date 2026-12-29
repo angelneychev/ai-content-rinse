@@ -297,7 +297,8 @@ function aicr_preview( $request ) {
 	}
 	$token = wp_generate_uuid4();
 	set_transient( 'aicr_' . get_current_user_id() . '_' . $token, array( 'id' => $post->ID, 'before' => $before, 'after' => $after ), 15 * MINUTE_IN_SECONDS );
-	return array( 'id' => $post->ID, 'title' => $post->post_title, 'before' => $before, 'after' => $after, 'counts' => $counts, 'segments' => $segments, 'token' => $token, 'changed' => $before !== $after );
+	$backup = get_post_meta( $post->ID, '_aicr_backup', true );
+	return array( 'id' => $post->ID, 'outdated_backup' => $backup && $before !== $backup['after'], 'title' => $post->post_title, 'before' => $before, 'after' => $after, 'counts' => $counts, 'segments' => $segments, 'token' => $token, 'changed' => $before !== $after );
 }
 
 /** Apply only the exact reviewed version.
@@ -314,19 +315,26 @@ function aicr_apply( $request ) {
 	if ( is_wp_error( $post ) ) {
 		return $post;
 	}
-	if ( aicr_fields( $post ) !== $proposal['before'] || get_post_meta( $post->ID, '_aicr_backup', true ) ) {
+	$previous = get_post_meta( $post->ID, '_aicr_backup', true );
+	// A record that no longer matches the content can never be restored, so it must not block another cleanup.
+	if ( aicr_fields( $post ) !== $proposal['before'] || ( $previous && $proposal['before'] === $previous['after'] ) ) {
 		return new WP_Error( 'aicr_conflict', __( 'Content changed or already has a rinse backup. Restore it before cleaning again.', 'ai-content-rinse' ), array( 'status' => 409 ) );
 	}
 	if ( $proposal['before'] === $proposal['after'] ) {
 		return array( 'ok' => true );
 	}
 	$backup = array( 'before' => $proposal['before'], 'after' => $proposal['after'], 'time' => time(), 'user' => get_current_user_id() );
-	if ( ! add_post_meta( $post->ID, '_aicr_backup', wp_slash( $backup ), true ) ) {
+	$stored = $previous ? update_post_meta( $post->ID, '_aicr_backup', wp_slash( $backup ), $previous ) : add_post_meta( $post->ID, '_aicr_backup', wp_slash( $backup ), true );
+	if ( ! $stored ) {
 		return new WP_Error( 'aicr_backup', __( 'Could not save a recovery copy.', 'ai-content-rinse' ), array( 'status' => 500 ) );
 	}
 	$result = wp_update_post( wp_slash( array_merge( array( 'ID' => $post->ID ), $proposal['after'] ) ), true );
 	if ( is_wp_error( $result ) ) {
-		delete_post_meta( $post->ID, '_aicr_backup' );
+		if ( $previous ) {
+			update_post_meta( $post->ID, '_aicr_backup', wp_slash( $previous ) );
+		} else {
+			delete_post_meta( $post->ID, '_aicr_backup' );
+		}
 		return $result;
 	}
 	$backup['after'] = aicr_fields( get_post( $post->ID ) );
