@@ -21,7 +21,7 @@ Screenshots are captures of the actual version 0.4.1 interface on WordPress 7.2,
 
 The first three images follow the same demonstration article through settings, preview and applied changes. The final three show the paste, markup and media tools.
 
-The icon and banners were redrawn on December 29, 2026 at Angel's request. The banner shows the word "publish" split by a hidden character, labelled U+200B, and the same word after cleanup. The icon is the same idea without text: three lines, one of them interrupted by an amber character. The slanted gradient, colors and typeface match Angel's other plugin artwork. Banners identify Angel Neychev as the author. No third-party brand marks are included. Artwork is distributed under the repository's GPL-2.0-or-later license.
+The icon and banners were redrawn on December 29, 2026 at Angel's request. The banner shows a page before and after cleanup: a hidden character labelled U+200B is removed and a long dash becomes a hyphen. The icon is one page with a flagged character in a line of text. The slanted layout and typeface match Angel's other plugin artwork, while the green color belongs to this plugin. Banners identify Angel Neychev as the author. No third-party brand marks are included. Artwork is distributed under the repository's GPL-2.0-or-later license.
 
 The banner text is set in Plus Jakarta Sans, licensed under the SIL Open Font License 1.1. The font file is not part of the plugin or this repository. The editable SVG and HTML sources are kept outside the repository with the author's brand files.
 
