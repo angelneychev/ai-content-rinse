@@ -21,9 +21,9 @@ Review copied text character by character, clean supported image metadata in pla
 
 ## Install
 
-Requires WordPress 6.5+ and PHP 8.1+. Tested locally with WordPress 7.1 and PHP 8.3.
+Requires WordPress 6.5+ and PHP 8.1+. Tested locally with WordPress 7.2, PHP 8.4 and PHP 8.1.
 
-Build the installable archive with `php tools/package.php`, then upload `.build/ai-content-rinse-0.4.0.zip` through Plugins > Add New > Upload Plugin. Open Tools > AI Content Rinse after activation. For the block editor, open Settings > Post or Page > AI Content Rinse.
+Build the installable archive with `php tools/package.php`, then upload `.build/ai-content-rinse-0.4.1.zip` through Plugins > Add New > Upload Plugin. Open Tools > AI Content Rinse after activation. For the block editor, open Settings > Post or Page > AI Content Rinse.
 
 A GitHub source download is a development archive. The ZIP produced by the packaging script is the WordPress installation package.
 
@@ -49,6 +49,7 @@ Integration tests require a disposable WordPress installation with this plugin a
 php tests/test-plugin.php
 php tests/test-v030.php
 php tests/test-v040.php
+php tests/test-v041.php
 node --test tests/editor.test.cjs
 ```
 

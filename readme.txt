@@ -2,9 +2,9 @@
 Contributors: angelneychev
 Tags: content cleanup, metadata, unicode, ai, privacy
 Requires at least: 6.5
-Tested up to: 7.1
+Tested up to: 7.2
 Requires PHP: 8.1
-Stable tag: 0.4.0
+Stable tag: 0.4.1
 License: GPL-2.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -52,6 +52,9 @@ Yes. Turn off long-dash replacement while keeping invisible-character cleanup en
 = Are backups deleted on uninstall? =
 No. Text recovery records are retained. Restore text before uninstalling if you want the pre-cleaning version. Image cleanup does not create recovery copies.
 
+= Can I clean the same post again? =
+Yes. If the post was not edited after the last cleanup, restore it from History first. If it was edited, the earlier recovery record does not match the current text, and the new cleanup replaces it. The preview tells you before you apply it.
+
 = Does it guarantee removal of AI watermarks? =
 No. It reports concrete character and metadata findings only.
 
@@ -65,6 +68,14 @@ No. It reports concrete character and metadata findings only.
 6. Review supported image metadata before replacing the existing file. This example uses demonstration metadata.
 
 == Changelog ==
+
+= 0.4.1 =
+* Fix cleanup in the block editor when a block was edited before the preview. The title and excerpt were cleaned, but the content kept its original characters.
+* Allow another cleanup of a post or page that was edited after an earlier cleanup. The outdated recovery record is replaced, and the preview says so.
+* Keep the flag emoji of England, Scotland and Wales.
+* Show an error when long or incomplete HTML markup cannot be checked. Earlier versions reported that nothing was found.
+* Refuse cleanup or restore when WordPress would remove HTML that the current user is not allowed to save.
+* Tested with WordPress 7.2.
 
 = 0.4.0 =
 * Add reviewed cleanup in the post/page block editor with support for unsaved edits and WordPress Undo.
