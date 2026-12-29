@@ -87,11 +87,16 @@
                 throw new Error(__('The text changed after the preview. Preview it again.', 'ai-content-rinse'));
             }
             const { after } = proposal.result;
-            checkedBlocks(after.post_content);
+            const blocks = checkedBlocks(after.post_content);
             // One entity edit keeps title, content and excerpt in the same undo step.
+            // Once a block was edited, the editor reads its block list instead of the content string, so set both.
             wp.data.dispatch('core/editor').editPost({
-                title: after.post_title, content: after.post_content, excerpt: after.post_excerpt
+                title: after.post_title, content: after.post_content, excerpt: after.post_excerpt, blocks
             });
+            if (after.post_content !== proposal.source.fields.post_content
+                && snapshot().fields.post_content === proposal.source.fields.post_content) {
+                throw new Error(__('The editor did not accept the cleaned content. Save the post and preview it again.', 'ai-content-rinse'));
+            }
             setProposal(null);
             setMessage(__('Changes applied in the editor. Use WordPress Undo to revert, or Save to keep them. Normal editor autosave still applies.', 'ai-content-rinse'));
         }

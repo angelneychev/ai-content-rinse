@@ -5,7 +5,7 @@ const vm = require('node:vm');
 const source = fs.readFileSync(require('node:path').join(__dirname, '../assets/editor.js'), 'utf8');
 
 function setup() {
-    let registered, cursor = 0;
+    let registered, cursor = 0, ignore = false;
     const slots = [], subscribers = [], edits = [];
     const current = { id: 7, title: 'Before', content: '<p>before</p>', excerpt: 'Before excerpt', mode: 'visual', saving: false, locked: false };
     const valid = { isValid: true, attributes: {}, innerBlocks: [] };
@@ -30,10 +30,10 @@ function setup() {
                 subscribe: fn => { subscribers.push(fn); return () => {}; },
                 select: () => ({
                     getCurrentPostId: () => current.id,
-                    getEditedPostAttribute: key => current[key], getEditedPostContent: () => current.content,
+                    getEditedPostAttribute: key => current[key], getEditedPostContent: () => current.blocks ? current.blocks.map(b => b.content).join('') : current.content,
                     isSavingPost: () => current.saving, isPostLocked: () => current.locked, getEditorMode: () => current.mode
                 }),
-                dispatch: () => ({ editPost: changes => { edits.push(changes); Object.assign(current, changes); } })
+                dispatch: () => ({ editPost: changes => { edits.push(changes); if (!ignore) Object.assign(current, changes); } })
             }
         }
     };
@@ -50,7 +50,7 @@ function setup() {
         assert.ok(!node.props.disabled, 'Button enabled: ' + label);
         await node.props.onClick();
     };
-    return { current, edits, click, render, find, setParse: fn => { parse = fn; }, setRespond: fn => { respond = fn; } };
+    return { current, edits, click, render, find, ignoreEdits: () => { ignore = true; }, setParse: fn => { parse = fn; }, setRespond: fn => { respond = fn; } };
 }
 
 test('preview sends current unsaved fields and apply edits all fields together without publishing', async () => {
@@ -66,7 +66,23 @@ test('preview sends current unsaved fields and apply edits all fields together w
     assert.equal(app.edits.length, 0);
     await app.click('Apply to editor');
     assert.equal(app.edits.length, 1);
-    assert.deepEqual(Object.keys(app.edits[0]).sort(), ['content','excerpt','title']);
+    assert.deepEqual(Object.keys(app.edits[0]).sort(), ['blocks','content','excerpt','title']);
+});
+
+test('apply replaces blocks that were edited before the preview', async () => {
+    const app = setup();
+    app.current.blocks = [{ ...{ isValid: true, attributes: {}, innerBlocks: [] }, content: '<p>typed</p>' }];
+    await app.click('Preview cleanup');
+    await app.click('Apply to editor');
+    assert.equal(app.current.blocks.map(b => b.content).join(''), '<p>after</p>');
+    assert.match(app.find(app.render(), 'Notice').children[0], /Changes applied/);
+});
+
+test('reports an error when the editor keeps the old content', async () => {
+    const app = setup(); app.ignoreEdits();
+    await app.click('Preview cleanup');
+    await app.click('Apply to editor');
+    assert.match(app.find(app.render(), 'Notice').children[0], /did not accept/);
 });
 
 test('editing after preview blocks applying the stale response', async () => {
