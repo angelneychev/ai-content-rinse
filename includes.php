@@ -301,6 +301,23 @@ function aicr_preview( $request ) {
 	return array( 'id' => $post->ID, 'outdated_backup' => $backup && $before !== $backup['after'], 'title' => $post->post_title, 'before' => $before, 'after' => $after, 'counts' => $counts, 'segments' => $segments, 'token' => $token, 'changed' => $before !== $after );
 }
 
+/** Check whether WordPress would strip HTML from these fields for the current user.
+ * @param array $fields Fields to save.
+ * @param int   $id     Post ID.
+ * @return true|WP_Error True when the text can be saved as reviewed.
+ */
+function aicr_can_save_fields( $fields, $id ) {
+	if ( current_user_can( 'unfiltered_html' ) ) {
+		return true;
+	}
+	foreach ( $fields as $key => $value ) {
+		if ( trim( wp_unslash( sanitize_post_field( $key, wp_slash( $value ), $id, 'db' ) ) ) !== trim( $value ) ) {
+			return new WP_Error( 'aicr_html', __( 'Your account is not allowed to save some of the HTML in this item, and WordPress would remove it. No changes were made.', 'ai-content-rinse' ), array( 'status' => 403 ) );
+		}
+	}
+	return true;
+}
+
 /** Apply only the exact reviewed version.
  * @param WP_REST_Request $request Request.
  * @return array|WP_Error Result.
@@ -322,6 +339,10 @@ function aicr_apply( $request ) {
 	}
 	if ( $proposal['before'] === $proposal['after'] ) {
 		return array( 'ok' => true );
+	}
+	$allowed = aicr_can_save_fields( $proposal['after'], $post->ID );
+	if ( is_wp_error( $allowed ) ) {
+		return $allowed;
 	}
 	$backup = array( 'before' => $proposal['before'], 'after' => $proposal['after'], 'time' => time(), 'user' => get_current_user_id() );
 	$stored = $previous ? update_post_meta( $post->ID, '_aicr_backup', wp_slash( $backup ), $previous ) : add_post_meta( $post->ID, '_aicr_backup', wp_slash( $backup ), true );
@@ -356,9 +377,16 @@ function aicr_restore( $request ) {
 	if ( ! $backup || aicr_fields( $post ) !== $backup['after'] ) {
 		return new WP_Error( 'aicr_conflict', __( 'No matching backup, or the content was edited after cleaning. Use WordPress revisions to review later edits.', 'ai-content-rinse' ), array( 'status' => 409 ) );
 	}
+	$allowed = aicr_can_save_fields( $backup['before'], $post->ID );
+	if ( is_wp_error( $allowed ) ) {
+		return $allowed;
+	}
 	$result = wp_update_post( wp_slash( array_merge( array( 'ID' => $post->ID ), $backup['before'] ) ), true );
 	if ( is_wp_error( $result ) ) {
 		return $result;
+	}
+	if ( aicr_fields( get_post( $post->ID ) ) !== $backup['before'] ) {
+		return new WP_Error( 'aicr_restore', __( 'WordPress saved a different text than the recovery record. The record was kept.', 'ai-content-rinse' ), array( 'status' => 500 ) );
 	}
 	delete_post_meta( $post->ID, '_aicr_backup' );
 	return array( 'ok' => true );

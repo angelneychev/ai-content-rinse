@@ -62,6 +62,28 @@ try {
     $failed = request041('apply', ['token'=>$p['token']]);
     remove_filter('wp_insert_post_empty_content', '__return_true');
     check041($failed->is_error() && get_post_meta($id, '_aicr_backup', true) === $record, 'Failed save keeps the earlier record');
+    // Users who cannot save unfiltered HTML must not lose markup in either direction.
+    $html = "<p>a\u{200B}b</p><iframe src=\"https://example.test/\"></iframe>";
+    delete_post_meta($id, '_aicr_backup');
+    wp_update_post(wp_slash(['ID'=>$id, 'post_content'=>$html]));
+    $limit = function ($caps, $cap) { return 'unfiltered_html' === $cap ? ['do_not_allow'] : $caps; };
+    $limited = function ($on) use ($limit) { $on ? add_filter('map_meta_cap', $limit, 10, 2) : remove_filter('map_meta_cap', $limit, 10); kses_init(); };
+    $p = request041('preview', ['id'=>$id, 'rules'=>$rules])->get_data();
+    $limited(true);
+    $blocked = request041('apply', ['token'=>$p['token']]);
+    check041($blocked->get_status() === 403 && get_post($id)->post_content === $html && !get_post_meta($id, '_aicr_backup', true), 'Cleanup that would strip HTML is refused');
+    $limited(false);
+    check041(request041('apply', ['token'=>$p['token']])->get_status() === 200, 'Same cleanup works with unfiltered HTML');
+    $limited(true);
+    check041(request041('restore', ['id'=>$id])->get_status() === 403 && (bool) get_post_meta($id, '_aicr_backup', true), 'Restore that would strip HTML keeps the record');
+    $limited(false);
+    check041(request041('restore', ['id'=>$id])->get_status() === 200 && get_post($id)->post_content === $html, 'Full restore');
+    wp_update_post(wp_slash(['ID'=>$id, 'post_title'=>"T\u{200B}", 'post_content'=>"<p>plain\u{200B} <strong>x</strong></p>"]));
+    $limited(true);
+    $p = request041('preview', ['id'=>$id, 'rules'=>$rules])->get_data();
+    check041(request041('apply', ['token'=>$p['token']])->get_status() === 200 && get_post($id)->post_content === '<p>plain <strong>x</strong></p>', 'Allowed HTML is cleaned for limited users');
+    check041(request041('restore', ['id'=>$id])->get_status() === 200, 'Allowed HTML is restored for limited users');
+    $limited(false);
 } finally {
     if ($id && !is_wp_error($id)) wp_delete_post($id, true);
 }
