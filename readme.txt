@@ -75,6 +75,7 @@ No. It reports concrete character and metadata findings only.
 * Keep the flag emoji of England, Scotland and Wales.
 * Show an error when long or incomplete HTML markup cannot be checked. Earlier versions reported that nothing was found.
 * Refuse cleanup or restore when WordPress would remove HTML that the current user is not allowed to save.
+* Improve spacing in the editor panel and align the controls in the paste workspace.
 * Tested with WordPress 7.2.
 
 = 0.4.0 =

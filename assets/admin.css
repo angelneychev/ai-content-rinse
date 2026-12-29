@@ -3,3 +3,5 @@
 .aicr-confirm{border:1px solid #c7ddd2;background:#eaf3ef;padding:16px;margin:16px 0}.aicr-confirm .button{margin-right:10px}
 .aicr-rules{display:flex;flex-wrap:wrap;gap:12px;width:100%;border:1px solid #c7ddd2;padding:12px;box-sizing:border-box}.aicr-rules legend{font-weight:600;padding:0 4px}.aicr-rules label{display:flex;align-items:center;gap:5px}.aicr-rules small{width:100%;color:#536560}.aicr-editor-modal{width:min(1000px,95vw)}.aicr-editor-modal .components-button{margin-right:12px}.aicr-editor-panel .components-notice{margin:12px 0}
 .aicr #aicr-list>label[for="aicr-paste"]{display:block;margin-top:12px}
+.aicr-editor-panel .components-checkbox-control{margin-bottom:12px}
+.aicr #aicr-list>select,.aicr #aicr-list>.button{vertical-align:middle}
