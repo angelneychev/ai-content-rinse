@@ -60,7 +60,7 @@ function aicr_settings( $request ) {
  * @param string $text Source.
  * @param bool   $plain Whether markup should be treated as plain text.
  * @param array  $rules Enabled cleanup categories.
- * @return array Result and counts.
+ * @return array|WP_Error Result and counts, or an error when the markup could not be split.
  */
 function aicr_clean_text( $text, $plain = false, $rules = array() ) {
 	$rules += array( 'invisible' => true, 'dashes' => true );
@@ -70,7 +70,8 @@ function aicr_clean_text( $text, $plain = false, $rules = array() ) {
 	$tag_body = '(?:"[^"]*"|\'[^\']*\'|[^\'">])*';
 	$pieces = $plain ? array( $text ) : preg_split( '~(<!--.*?-->|<(?:script|style|pre|code|textarea)\b' . $tag_body . '>.*?</(?:script|style|pre|code|textarea)\s*>|<' . $tag_body . '>|\[[^\]]*\])~isu', $text, -1, PREG_SPLIT_DELIM_CAPTURE );
 	if ( false === $pieces ) {
-		return array( 'text' => $text, 'counts' => array(), 'segments' => array( array( 'before' => $text, 'after' => $text, 'label' => '' ) ) );
+		// Reporting unchanged text here would look like a clean result.
+		return new WP_Error( 'aicr_complex', __( 'This text could not be checked because its HTML markup is too long or incomplete. No changes were made. Check a smaller part or use the Plain text format in Paste text.', 'ai-content-rinse' ), array( 'status' => 422 ) );
 	}
 	// These are invisible/control characters commonly introduced by copied text.
 	// Keep U+200C/U+200D (ZWNJ/ZWJ): they are meaningful in scripts and emoji.
@@ -207,6 +208,9 @@ function aicr_editor_preview( $request ) {
 	$result = array( 'before' => $fields, 'after' => array(), 'counts' => array(), 'segments' => array() );
 	foreach ( $fields as $key => $value ) {
 		$clean = aicr_clean_text( $value, false, $rules );
+		if ( is_wp_error( $clean ) ) {
+			return $clean;
+		}
 		$result['after'][ $key ] = $clean['text'];
 		$result['counts'][ $key ] = $clean['counts'];
 		$result['segments'][ $key ] = $clean['segments'];
@@ -284,6 +288,9 @@ function aicr_preview( $request ) {
 	$segments = array();
 	foreach ( $before as $key => $value ) {
 		$result = aicr_clean_text( $value, false, $rules );
+		if ( is_wp_error( $result ) ) {
+			return $result;
+		}
 		$after[ $key ] = $result['text'];
 		$counts[ $key ] = $result['counts'];
 		$segments[ $key ] = $result['segments'];
